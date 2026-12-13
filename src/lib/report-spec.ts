@@ -27,12 +27,17 @@ export {
   overtimeMinutes,
 } from './attendance-rules';
 
-/** The four workbooks named by SRS §8. */
+/**
+ * The four workbooks SRS §8 names, plus the waiting-time report ADR 0018 left
+ * deferred: how long a customer actually waited, per Bangkok day, from the two
+ * instants a walk-in bill already records.
+ */
 export const REPORT_TYPES = [
   'sales_summary',
   'product_performance',
   'employee_attendance',
   'stock_audit',
+  'waiting_times',
 ] as const;
 
 export type ReportType = (typeof REPORT_TYPES)[number];
@@ -100,6 +105,19 @@ export const REPORT_COLUMNS: Record<ReportType, readonly string[]> = {
     'Adjusted By',
     'Reason/Note',
   ],
+  /*
+   * One row per Bangkok day rather than one per bill: the question is "are we
+   * making people wait", and a sheet of ten thousand bills answers it by hand.
+   * The median is beside the mean because one slow drink drags an average and
+   * leaves a median where it was.
+   */
+  waiting_times: [
+    'Date',
+    'Bills Called',
+    'Average Wait (min)',
+    'Longest Wait (min)',
+    'Median Wait (min)',
+  ],
 };
 
 /** Thai titles for the admin screen and the workbook. */
@@ -108,6 +126,7 @@ export const REPORT_TITLES: Record<ReportType, string> = {
   product_performance: 'ผลการขายและกำไรต่อสินค้า',
   employee_attendance: 'รายงานเวลาทำงานพนักงาน',
   stock_audit: 'บันทึกการเคลื่อนไหวสต็อก',
+  waiting_times: 'เวลารอลูกค้า (คิวเรียกเลข)',
 };
 
 export function isReportType(value: string): value is ReportType {

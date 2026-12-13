@@ -20,12 +20,15 @@ import {
 } from '@/lib/report-spec';
 
 describe('SRS §8 column sets', () => {
-  it('names exactly the four reports', () => {
+  it('names the four SRS reports and the waiting-time report behind them', () => {
     expect(REPORT_TYPES).toEqual([
       'sales_summary',
       'product_performance',
       'employee_attendance',
       'stock_audit',
+      // Not an SRS §8 workbook: ADR 0018 left the measurement deferred, and the
+      // data it needs was already being written.
+      'waiting_times',
     ]);
   });
 
@@ -76,6 +79,16 @@ describe('SRS §8 column sets', () => {
       'Ending Stock',
       'Adjusted By',
       'Reason/Note',
+    ]);
+  });
+
+  it('matches the waiting-time columns, one row per day', () => {
+    expect(reportColumns('waiting_times')).toEqual([
+      'Date',
+      'Bills Called',
+      'Average Wait (min)',
+      'Longest Wait (min)',
+      'Median Wait (min)',
     ]);
   });
 

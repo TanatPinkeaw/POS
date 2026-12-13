@@ -15,6 +15,7 @@ import { listAttendanceRows } from './attendance';
 import { prisma } from './db';
 import { fromDecimal } from './money';
 import { soldIn } from './sale-instant';
+import { summariseWaitingTimes } from './waiting-times';
 import {
   REPORT_TITLES,
   adjustmentReasonLabel,
@@ -73,6 +74,8 @@ async function loadRows(type: ReportType, range: ReportRange): Promise<ReportCel
       return employeeAttendanceRows(range);
     case 'stock_audit':
       return stockAuditRows(range);
+    case 'waiting_times':
+      return waitingTimeRows(range);
   }
 }
 
@@ -251,6 +254,47 @@ async function stockAuditRows(range: ReportRange): Promise<ReportCell[][]> {
       [reason, note].filter(Boolean).join(' — ') || '—',
     ];
   });
+}
+
+// ---------------------------------------------------------- waiting times
+
+/**
+ * How long customers waited, one row per Bangkok day (ADR 0018).
+ *
+ * Only a bill that carries a call number has a wait worth measuring: a pre-order
+ * is packed before its customer arrives, so its two instants are a kitchen's
+ * work rather than a customer's standing time. The filter is `queue_number`, not
+ * `order_type`, because a shop that has turned the call board off (ADR 0027)
+ * issues no numbers and therefore reports no waits — which is the truth, not a
+ * gap. Both ends are required: a ticket still on the board is a wait that has not
+ * finished, and counting it would report a number that only goes down.
+ *
+ * Gross, like the other sheets: a refunded bill was still a customer who waited.
+ */
+async function waitingTimeRows(range: ReportRange): Promise<ReportCell[][]> {
+  const orders = await prisma.orders.findMany({
+    where: {
+      status: { in: ['completed', 'refunded'] },
+      queue_number: { not: null },
+      ready_at: { not: null },
+      ...soldIn({ from: range.fromDate, toExclusive: range.toExclusive }),
+    },
+    select: { sold_at: true, ready_at: true },
+  });
+
+  const days = summariseWaitingTimes(
+    orders.flatMap((order) =>
+      order.ready_at ? [{ soldAt: order.sold_at, readyAt: order.ready_at }] : [],
+    ),
+  );
+
+  return days.map((day) => [
+    day.dayLabel,
+    day.bills,
+    day.averageMinutes,
+    day.longestMinutes,
+    day.medianMinutes,
+  ]);
 }
 
 function round2(value: number): number {

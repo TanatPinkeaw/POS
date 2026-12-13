@@ -340,7 +340,7 @@ Three loops cover the product:
    or typing the PIN or the phone number.
 3. **The manager's day.** `/admin/dashboard` reconciles today, confirming the bank's
    transfers against the bills they closed; `/admin/products` carries the CSV/XLSX
-   import; `/admin/members` the customers; `/admin/reports` the four workbooks; and
+   import; `/admin/members` the customers; `/admin/reports` the workbooks; and
    `/admin/audit` every gated action with the name of whoever approved it.
 
 Two things stop a newcomer, and both are deliberate. An unconfigured deployment sends

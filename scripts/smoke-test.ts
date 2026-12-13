@@ -284,6 +284,7 @@ async function main(): Promise<void> {
     'product_performance',
     'employee_attendance',
     'stock_audit',
+    'waiting_times',
   ] as const;
   for (const type of reportTypes) {
     const response = await admin.raw(

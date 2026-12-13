@@ -74,8 +74,16 @@ preparing ──mark_ready──> ready ──collect──> collected
   something happens or somebody reloads it.** The next realtime event or a refresh fixes it;
   nothing sweeps the screen on a clock. Stated rather than hidden because the failure is
   visible to customers.
-- **Nothing measures waiting times yet.** `completed_at` and `ready_at` are both now written
-  on the walk-in path, so the data exists, and no report reads it.
+- **Waiting times are measured now, and the measure is stated.** `waiting_times` is the
+  fifth report on `/admin/reports` and in the export endpoint: one row per Bangkok day, the
+  bills counted, and the mean, longest and median wait in minutes, from `sold_at` to
+  `ready_at` (`src/lib/waiting-times.ts`). Three limits are the design rather than
+  oversights: only bills with a `queue_number` count, so a pre-order's packing is not
+  reported as a customer's standing time and a shop that has switched the board off
+  (ADR 0027) reports nothing; a ticket still on the board is not counted, because a wait
+  that has not finished would drag the day's mean down as it went; and a `ready_at` before
+  its `sold_at` — one device's clock against the server's — counts as zero rather than as
+  negative time.
 - **No audit row per tap.** Moving a ticket is routine work, not authority, and a row per
   tap would drown the events an owner actually needs to find — the same argument ADR 0009
   makes for recording only the first refusal of a burst.

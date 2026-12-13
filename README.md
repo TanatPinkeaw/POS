@@ -691,7 +691,8 @@ and the read by id, carry the same two fields per line.
 
 `GET /api/v1/reports/export?type={report_type}&from={date}&to={date}` returns one
 `.xlsx` attachment per call. `type` is one of `sales_summary`,
-`product_performance`, `employee_attendance`, `stock_audit`; `from`/`to` are
+`product_performance`, `employee_attendance`, `stock_audit`, `waiting_times`;
+`from`/`to` are
 `YYYY-MM-DD` calendar days interpreted in Asia/Bangkok and default to the
 trailing 30 days. The endpoint is **admin-only** and, being the single binary
 response in the app, bypasses the JSON envelope on success while still returning
@@ -702,6 +703,16 @@ verbatim. Money is written as numbers (so a column sums in Excel) and timestamps
 as Bangkok strings formatted without `Intl`, so an export is byte-stable across
 hosts. The admin screen at `/admin/reports` picks the type and date range and
 shows the exact columns before downloading.
+
+`waiting_times` is the fifth workbook and the one SRS §8 does not name (ADR 0018
+left it deferred): one row per Bangkok day, from the two instants a walk-in bill
+already records — `sold_at` when the customer paid and `ready_at` when the goods
+were ready — as the number of bills, and the mean, longest and median wait in
+minutes. Only bills that carry a call number are counted, because a pre-order is
+packed before its customer arrives, so its two instants measure a kitchen rather
+than a wait; a ticket still on the board is not counted either, since a wait that
+has not finished would make the number go down as the day went on. A day with no
+bills is absent rather than a row of zeroes.
 
 `employee_attendance` reads `time_logs.work_hours` through a raw query, because
 that column is a stored generated column Prisma cannot model. It is populated by
@@ -1269,7 +1280,4 @@ for the customer to scan, print or read down the phone.
   offline PromptPay, member lookup or refunds, a second register, and RSC payloads
   (so a link inside a page body still fails offline, where the nav does not). The
   worker needs HTTPS or localhost, which `docs/homelab-deploy.md` already requires.
-- **Waiting times as a report.** A walk-in ticket now records both when it was paid for
-  and when the goods were ready (ADR 0018), so how long customers actually wait is a fact
-  the database holds — and no screen or workbook reads it yet.
 - **A reconciliation screen over a date range.** The dashboard reconciles *today*: what the bank confirmed against what closed a bill, with the transfers left over. Comparing a week or a month against a statement is still two screens; it is also still the only way to find a bill from last week by its number.
