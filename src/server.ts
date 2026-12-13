@@ -16,12 +16,18 @@ import next from 'next';
 
 import { startExpirySweeper, stopExpirySweeper } from './lib/expiry';
 import { attachRealtime, detachRealtime } from './lib/realtime';
+import { isSecureRequest, securityHeaders } from './lib/security-headers';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || 'localhost';
 // `||`, not `??`: an empty PORT in the environment would otherwise become
 // Number('') === 0, which silently binds a random port.
 const port = Number(process.env.PORT) || 3000;
+
+/** A Node header, which may arrive repeated, read as the one value the caller wants. */
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 async function main(): Promise<void> {
   const app = next({ dev, hostname, port });
@@ -42,6 +48,24 @@ async function main(): Promise<void> {
      * shape of a proxy we run ourselves.
      */
     request.headers['x-client-address'] = request.socket.remoteAddress ?? '';
+
+    /*
+     * Every response carries these, and that is why they are set here rather
+     * than in `proxy.ts`: its matcher skips the API, the websocket and
+     * `/_next/static`, so a header set there would protect the pages and leave
+     * the report export, the till's bundle and the service worker bare
+     * (ADR 0036). `dev` decides one allowance inside the policy — React's
+     * refresh runtime evaluates strings, the built app does not.
+     */
+    const secure = isSecureRequest({
+      forwardedProto: firstHeader(request.headers['x-forwarded-proto']),
+      cfVisitor: firstHeader(request.headers['cf-visitor']),
+      encrypted: (request.socket as { encrypted?: boolean }).encrypted === true,
+    });
+    for (const [name, value] of Object.entries(securityHeaders({ secure, development: dev }))) {
+      response.setHeader(name, value);
+    }
+
     void handle(request, response);
   });
 
